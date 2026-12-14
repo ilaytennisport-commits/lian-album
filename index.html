@@ -138,6 +138,11 @@ const lio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){lio.u
 const mo2=new MutationObserver(()=>document.querySelectorAll('img[data-x]:not([data-o])').forEach(i=>{i.dataset.o=1;lio.observe(i)}));mo2.observe(document.documentElement,{childList:true,subtree:true});
 document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a)return;const t=document.getElementById(a.getAttribute('href').slice(1));if(t){e.preventDefault();t.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}});
 </script>
+<style>img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none;pointer-events:auto}</style>
+<script>
+document.addEventListener('contextmenu',e=>{if(e.target.closest('img,.cov,.mo,.jg,.lb,.hero,.strip,.end,.letter'))e.preventDefault()});
+document.addEventListener('dragstart',e=>{if(e.target.tagName==='IMG')e.preventDefault()});
+</script>
 
 <header class="hero" id="hero">
   <div class="dots" id="dots"></div>
