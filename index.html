@@ -74,6 +74,7 @@ html{scroll-padding-top:70px;scroll-behavior:smooth}
 .cov::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(30,14,18,.85),rgba(30,14,18,.35) 45%,transparent 70%)}
 .ch:nth-of-type(even) .cov .t{text-align:left}
 .cov .t,.mo div{text-shadow:0 2px 16px rgba(0,0,0,.45)}
+@media (max-width:600px){.lb .mu{position:absolute;top:10px;right:120px}}
 @media (max-width:600px){.cov::after{background:linear-gradient(to top,rgba(30,14,18,.9),rgba(30,14,18,.55) 50%,transparent 85%)}.lb .play{position:absolute;top:10px;right:12px}.lb .cap{min-width:0}}
 .cov p,.mo small,.end p{font-weight:400}
 .cov .t{position:absolute;inset:auto 0 0 0;z-index:2;color:#fff;padding:30px clamp(18px,4vw,44px)}
@@ -119,7 +120,8 @@ html{scroll-padding-top:70px;scroll-behavior:smooth}
 .lb button{background:rgba(255,255,255,.12);color:#fff;border:0;min-width:48px;height:48px;border-radius:999px;font:inherit;font-size:22px;cursor:pointer;padding:0 14px}
 .lb button:focus-visible{outline:2px solid #dcbc7c}
 .lb .x{position:absolute;top:10px;left:12px}
-.lb .play{font-size:15px}
+.lb .play,.lb .mu{font-size:15px}
+.lb .mu[aria-pressed=false]{opacity:.55;text-decoration:line-through}
 .lb .cap{min-width:10em;text-align:center}
 .lb .pr{height:3px;background:rgba(255,255,255,.12);margin:6px 16px 16px;border-radius:2px;overflow:hidden}
 .lb .pr i{display:block;height:100%;background:#dcbc7c;transition:width .3s}
@@ -134,6 +136,7 @@ const keyP=KS?crypto.subtle.importKey('raw',Uint8Array.from(atob(KS.replace(/-/g
 if(!keyP)document.getElementById('gate').style.display='grid';
 const DC=new Map();
 const dec=p=>{if(!keyP)return Promise.reject();if(DC.has(p))return DC.get(p);const pr=(async()=>{const k=await keyP;const b=await (await fetch(p.replace(/\.jpg$/,'.bin'))).arrayBuffer();const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(b,0,12)},k,new Uint8Array(b,12));return URL.createObjectURL(new Blob([pt],{type:'image/jpeg'}))})();DC.set(p,pr);return pr};
+window.MUS=async()=>{const k=await keyP;const b=await (await fetch('music.bin')).arrayBuffer();const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(b,0,12)},k,new Uint8Array(b,12));return URL.createObjectURL(new Blob([pt],{type:'audio/mpeg'}))};
 const lio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){lio.unobserve(e.target);dec(e.target.dataset.x).then(u=>{e.target.src=u}).catch(()=>{})}}),{rootMargin:'900px 0px'});
 const mo2=new MutationObserver(()=>document.querySelectorAll('img[data-x]:not([data-o])').forEach(i=>{i.dataset.o=1;lio.observe(i)}));mo2.observe(document.documentElement,{childList:true,subtree:true});
 document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a)return;const t=document.getElementById(a.getAttribute('href').slice(1));if(t){e.preventDefault();t.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}});
@@ -186,6 +189,7 @@ document.addEventListener('dragstart',e=>{if(e.target.tagName==='IMG')e.preventD
     <span class="cap" id="lbc"></span>
     <button id="lbn" aria-label="הבאה">‹</button>
     <button class="play" id="lbs">▶ מצגת</button>
+    <button class="mu" id="lbm" aria-pressed="true">♪ מוזיקה</button>
   </div>
   <div class="pr"><i id="lbpr"></i></div>
 </div>
@@ -241,8 +245,14 @@ layout();let lw=document.documentElement.clientWidth;const ro=new ResizeObserver
 const lb=document.getElementById('lb'),im=document.getElementById('lbi'),cap=document.getElementById('lbc'),pb=document.getElementById('lbs'),pr=document.getElementById('lbpr');let cur=0,sx=null,sy=0,tm=null;
 const pre=i=>{dec('img/'+all[(i+all.length)%all.length].f+'.jpg')};
 const show=i=>{cur=(i+all.length)%all.length;const c0=cur;im.removeAttribute('src');dec('img/'+all[cur].f+'.jpg').then(u=>{if(cur===c0)im.src=u});im.alt=all[cur].t;im.style.animation='none';void im.offsetWidth;im.style.animation='';cap.textContent=all[cur].t+' · '+(cur+1)+' / '+all.length;pr.style.width=((cur+1)/all.length*100)+'%';pre(cur+1)};
-const stop=()=>{clearInterval(tm);tm=null;pb.textContent='▶ מצגת'};
-const play=()=>{tm=setInterval(()=>show(cur+1),3800);pb.textContent='❚❚ עצירה'};
+const au=new Audio();au.loop=true;au.preload='none';let muted=false,fT=null;
+const fade=(to,cb)=>{clearInterval(fT);fT=setInterval(()=>{const d=to-au.volume;if(Math.abs(d)<=.06){au.volume=to;clearInterval(fT);cb&&cb()}else au.volume=Math.min(1,Math.max(0,au.volume+Math.sign(d)*.06))},90)};
+const mStart=()=>{if(muted||!au.src)return;au.volume=0;const p=au.play();if(p)p.then(()=>fade(.9)).catch(()=>{})};
+const mStop=()=>{if(!au.paused)fade(0,()=>au.pause())};
+setTimeout(()=>{(window.MUS?window.MUS():Promise.resolve('music.mp3')).then(u=>{au.src=u}).catch(()=>{})},4000);
+const mb=document.getElementById('lbm');mb.onclick=()=>{muted=!muted;mb.setAttribute('aria-pressed',String(!muted));if(muted)mStop();else if(tm)mStart()};
+const stop=()=>{clearInterval(tm);tm=null;pb.textContent='▶ מצגת';mStop()};
+const play=()=>{tm=setInterval(()=>show(cur+1),3800);pb.textContent='❚❚ עצירה';mStart()};
 const close=()=>{lb.classList.remove('on');stop();document.body.style.overflow='';document.documentElement.style.overflow=''};
 const open=i=>{show(i);lb.classList.add('on');document.body.style.overflow='hidden';document.documentElement.style.overflow='hidden';document.getElementById('lbx').focus()};
 document.addEventListener('click',e=>{const b=e.target.closest('.jg button,.cov,.mo');if(b)open(+b.dataset.i)});
